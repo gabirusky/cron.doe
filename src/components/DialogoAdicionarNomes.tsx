@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { validarCpf } from "@/lib/doe";
 import { normalizarTexto } from "@/lib/texto";
+import { normalizarNome, validarNome } from "@/lib/validacaoNome";
 import { mascararCpfParcial, mensagemErro, somenteDigitos } from "@/components/formatadores";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,12 +27,6 @@ export interface DialogoAdicionarNomesProps {
   aberto: boolean;
   aoMudarAberto: (aberto: boolean) => void;
   aoAdicionar: (nome: string, cpf: string | null) => Promise<void>;
-}
-
-function validarNome(valor: string): string | null {
-  const tokens = valor.trim().split(/\s+/).filter(Boolean);
-  if (tokens.length < 2) return "Informe nome e sobrenome (pelo menos duas palavras).";
-  return null;
 }
 
 /** Cadastro de nomes em lote, com CPF opcional por nome. */
@@ -59,7 +54,7 @@ export function DialogoAdicionarNomes({
   }, [aberto]);
 
   const adicionarPendente = () => {
-    const nomeLimpo = nome.trim().replace(/\s+/g, " ");
+    const nomeLimpo = normalizarNome(nome);
     const problemas: string[] = [];
     const problemaNome = validarNome(nomeLimpo);
     if (problemaNome) problemas.push(problemaNome);
@@ -97,7 +92,7 @@ export function DialogoAdicionarNomes({
     const chaves = new Set(itens.map((item) => normalizarTexto(item.nome)));
     for (const bruto of brutos) {
       const [nomeBruto, cpfBruto] = bruto.split("|").map((parte) => parte.trim());
-      const nomeLimpo = (nomeBruto ?? "").replace(/\s+/g, " ");
+      const nomeLimpo = normalizarNome(nomeBruto ?? "");
       const problemaNome = validarNome(nomeLimpo);
       if (problemaNome) {
         problemas.push(`${bruto}: ${problemaNome}`);

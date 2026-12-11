@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
 import { BellRing, Settings, X } from "lucide-react";
 import type { ToastNotificacao } from "@/hooks/useNotificacoes";
 import { useNotificacoes } from "@/hooks/useNotificacoes";
@@ -7,6 +9,8 @@ import { DialogoConfiguracoes } from "@/components/DialogoConfiguracoes";
 import { Button } from "@/components/ui/button";
 import { MinhasPesquisas } from "@/pages/MinhasPesquisas";
 
+gsap.registerPlugin(useGSAP);
+
 function ToastsNotificacao({
   toasts,
   aoDispensar,
@@ -14,12 +18,57 @@ function ToastsNotificacao({
   toasts: ToastNotificacao[];
   aoDispensar: (id: number) => void;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const itensRef = useRef(new Map<number, HTMLDivElement>());
+  const idsAnterioresRef = useRef(new Set<number>());
+  const assinaturaIds = toasts.map((toast) => toast.id).join(",");
+
+  useGSAP(
+    () => {
+      const idsAnteriores = idsAnterioresRef.current;
+      const idsAtuais = toasts.map((toast) => toast.id);
+      const novos = idsAtuais.filter((id) => !idsAnteriores.has(id));
+      idsAnterioresRef.current = new Set(idsAtuais);
+
+      // Remove referências de toasts que já saíram da lista.
+      for (const id of itensRef.current.keys()) {
+        if (!idsAtuais.includes(id)) itensRef.current.delete(id);
+      }
+
+      if (novos.length === 0) return;
+
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const elementos = novos
+          .map((id) => itensRef.current.get(id))
+          .filter((el): el is HTMLDivElement => Boolean(el));
+        if (elementos.length === 0) return;
+
+        gsap.fromTo(
+          elementos,
+          { opacity: 0, x: 24 },
+          { opacity: 1, x: 0, duration: 0.25, ease: "power2.out", stagger: 0.06 },
+        );
+      });
+
+      return () => mm.revert();
+    },
+    { scope: containerRef, dependencies: [assinaturaIds] },
+  );
+
   if (toasts.length === 0) return null;
   return (
-    <div className="pointer-events-none fixed bottom-12 right-4 z-[60] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
+    <div
+      ref={containerRef}
+      className="pointer-events-none fixed bottom-12 right-4 z-[60] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2"
+    >
       {toasts.map((toast) => (
         <div
           key={toast.id}
+          ref={(el) => {
+            if (el) itensRef.current.set(toast.id, el);
+            else itensRef.current.delete(toast.id);
+          }}
           role="status"
           className="pointer-events-auto flex items-start gap-3 rounded-lg border bg-white p-3 shadow-lg"
         >

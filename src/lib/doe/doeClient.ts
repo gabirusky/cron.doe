@@ -5,7 +5,9 @@
 // A API é insensível a maiúsculas, mas sensível a acento.
 
 import type { DoePublicacao, DoeResposta, ParametrosBuscaDoe } from "@/lib/contratos";
+import { tokensSignificativos } from "./normalizar";
 import { gerarVariantesConsulta } from "./variantes";
+import { normalizarTexto } from "./normalizar";
 
 export const BASE_URL_DOE =
   "https://do-api-web-search.doe.sp.gov.br/v2/advanced-search/publications";
@@ -216,6 +218,37 @@ export async function buscarPorVariantes(
           "Não foi possível consultar o Diário Oficial para nenhuma grafia do nome.",
           ultimoErro,
         );
+  }
+
+  // Nenhuma variante retornou resultados: faz uma única consulta mais ampla
+  // com o primeiro e o último token significativo (ou o único token). A
+  // classificação local por nome fica a cargo de classificarPublicacao.
+  if (porId.size === 0) {
+    const tokens = tokensSignificativos(nome);
+    if (tokens.length > 0) {
+      const termoFallback =
+        tokens.length === 1 ? tokens[0] : `${tokens[0]} ${tokens[tokens.length - 1]}`;
+      const jaConsultado = variantes.some(
+        (variante) => normalizarTexto(variante) === normalizarTexto(termoFallback),
+      );
+      if (!jaConsultado) {
+        try {
+          const publicacoes = await buscarTodasAsPublicacoes({
+            termo: termoFallback,
+            de,
+            ate,
+            sinal,
+          });
+          for (const publicacao of publicacoes) {
+            if (!porId.has(publicacao.id)) porId.set(publicacao.id, publicacao);
+          }
+        } catch (erro) {
+          // Cancelamento do chamador continua interrompendo tudo.
+          if (sinal?.aborted) throw erro;
+          // Fallback é best-effort: em caso de falha mantém a união vazia.
+        }
+      }
+    }
   }
 
   return [...porId.values()].sort((a, b) => b.data.localeCompare(a.data));

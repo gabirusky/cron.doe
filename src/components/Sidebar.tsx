@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   EllipsisVertical,
   FolderSearch,
@@ -45,6 +45,8 @@ export interface SidebarProps {
   aoAlternarAtivo: (consulta: Consulta) => void;
   aoExcluir: (id: number) => Promise<void>;
   aoRecarregar: () => void;
+  /** Card compacto de pesquisa rápida (alvo do Flip do primeiro acesso). */
+  pesquisaRapida?: ReactNode;
   className?: string;
 }
 
@@ -61,6 +63,7 @@ export function Sidebar({
   aoAlternarAtivo,
   aoExcluir,
   aoRecarregar,
+  pesquisaRapida,
   className,
 }: SidebarProps) {
   const [filtro, setFiltro] = useState("");
@@ -118,6 +121,7 @@ export function Sidebar({
           <Plus />
           Adicionar nomes
         </Button>
+        {pesquisaRapida ? <div className="pt-1">{pesquisaRapida}</div> : null}
       </div>
 
       <ScrollArea className="min-h-0 flex-1 p-2">

@@ -242,6 +242,68 @@ describe("buscarPorVariantes", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("faz uma consulta de fallback com primeiro e último token quando as variantes vêm vazias", async () => {
+    const termosConsultados: string[] = [];
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const termo = new URL(String(url)).searchParams.get("Terms") ?? "";
+      termosConsultados.push(termo);
+      const items =
+        termo === "JOSE SILVA" ? [itemBruto("9", "2026-01-10")] : [];
+      return respostaJson({
+        items,
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: items.length,
+        pageSize: 1000,
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const resultado = await buscarPorVariantes("José Maria da Silva", "2026-01-01", "2026-01-31");
+
+    expect(resultado.map((publicacao) => publicacao.id)).toEqual(["9"]);
+    // Quatro variantes de "José Maria da Silva" + uma consulta de fallback.
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(termosConsultados.at(-1)).toBe("JOSE SILVA");
+  });
+
+  it("não repete a consulta quando o termo de fallback já é uma variante", async () => {
+    const fetchMock = vi.fn(async () =>
+      respostaJson({
+        items: [],
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 0,
+        pageSize: 1000,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await buscarPorVariantes("Plínio", "2026-01-01", "2026-01-31");
+
+    // "Plinio" e "Plínio"; o fallback de 1 token seria "PLINIO", já consultado.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("não repete o fallback quando alguma variante já retornou resultados", async () => {
+    const fetchMock = vi.fn(async () =>
+      respostaJson({
+        items: [itemBruto("1", "2026-01-02")],
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 1,
+        pageSize: 1000,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const resultado = await buscarPorVariantes("Plínio", "2026-01-01", "2026-01-31");
+
+    expect(resultado.map((publicacao) => publicacao.id)).toEqual(["1"]);
+    // Duas variantes de "Plínio", sem consulta extra.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("tolera a falha de uma variante e segue com as demais", async () => {
     let chamadas = 0;
     vi.stubGlobal(

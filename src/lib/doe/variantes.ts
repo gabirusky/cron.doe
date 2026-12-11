@@ -20,6 +20,10 @@ function nomeCompleto(nome: string): string {
 /**
  * Gera até 6 variantes de consulta para um nome, cobrindo grafias com e sem
  * acento e mantendo a ordem original das palavras.
+ *
+ * A ordem de prioridade é: nome completo sem acento, nome completo original
+ * (se diferente) e, por fim, as combinações por token. Assim o corte de 6
+ * nunca descarta a grafia sem acento do nome completo, que é a mais ampla.
  */
 export function gerarVariantesConsulta(nome: string): string[] {
   const tokens = tokensOriginais(nome);
@@ -29,9 +33,9 @@ export function gerarVariantesConsulta(nome: string): string[] {
 
   const completo = nomeCompleto(nome);
   if (completo) {
-    variantes.push(completo);
     const semAcento = removerAcento(completo);
-    if (semAcento !== completo) variantes.push(semAcento);
+    if (semAcento) variantes.push(semAcento);
+    if (completo !== semAcento) variantes.push(completo);
   }
 
   // Produto cartesiano das grafias de cada token, na ordem do nome.
