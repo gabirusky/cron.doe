@@ -28,6 +28,20 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** Busca na rede e atualiza o cache apenas quando a resposta é válida. */
+function buscarEAtualizar(request, chaveCache) {
+  return fetch(request).then((resposta) => {
+    if (resposta && resposta.ok) {
+      const copia = resposta.clone();
+      return caches
+        .open(CACHE)
+        .then((cache) => cache.put(chaveCache, copia))
+        .then(() => resposta);
+    }
+    return resposta;
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -35,35 +49,18 @@ self.addEventListener("fetch", (event) => {
 
   // Navegação: rede primeiro; se falhar, usa o index guardado.
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((resposta) => {
-          const copia = resposta.clone();
-          caches.open(CACHE).then((cache) => cache.put("./index.html", copia));
-          return resposta;
-        })
-        .catch(() => caches.match("./index.html")),
-    );
+    const rede = buscarEAtualizar(request, "./index.html");
+    event.waitUntil(rede.catch(() => {}));
+    event.respondWith(rede.catch(() => caches.match("./index.html")));
     return;
   }
 
   // Arquivos estáticos (JS/CSS com hash): cache primeiro, atualizando em segundo plano.
+  const rede = buscarEAtualizar(request, request);
+  event.waitUntil(rede.catch(() => {}));
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((hit) => {
-      const rede = fetch(request)
-        .then((resposta) => {
-          if (resposta && resposta.ok) {
-            const copia = resposta.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copia));
-          }
-          return resposta;
-        })
-        .catch(() => hit);
-      if (hit) {
-        event.waitUntil(rede.catch(() => {}));
-        return hit;
-      }
-      return rede;
-    }),
+    caches
+      .match(request, { ignoreSearch: true })
+      .then((hit) => hit || rede.catch(() => Response.error())),
   );
 });

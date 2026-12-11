@@ -10,7 +10,7 @@ npm test
 
 ```
 Test Files  9 passed (9)
-     Tests  73 passed (73)
+     Tests  79 passed (79)
 ```
 
 Casos cobertos para a correção principal:
@@ -20,6 +20,9 @@ Casos cobertos para a correção principal:
 - tokens espalhados → `null`;
 - sobrenome de uma pessoa + nome de outra → `null`;
 - conectivos entre as palavras (`José Silva` casa com `José da Silva`);
+- `E` não une nomes de pessoas diferentes (`Silva e Santos` ≠ `Silva Santos`);
+- iniciais no meio do nome (`José M. Silva`);
+- limites de palavra (`PLINIOARRUDA` ≠ `Plínio Arruda`);
 - variantes de consulta mantêm a ordem original (`Gabriel` antes de `Pereira` antes de `Gonçalves`).
 
 ## Build de produção
@@ -77,5 +80,20 @@ O teste temporário foi removido após a execução.
 
 - Service worker: cache `cron-doe-v2`, navegação com fallback offline para `index.html`,
   estáticos em cache-first com atualização em segundo plano.
+- `event.waitUntil` chamado de forma síncrona; só grava no cache respostas `ok`;
+  sem rede e sem cache, devolve `Response.error()` em vez de `undefined`.
 - `base: "./"` no Vite → funciona em `https://<usuario>.github.io/cron-doe/`.
 - `.nojekyll` incluído no `dist` para o GitHub Pages não processar o artefato com Jekyll.
+
+## Revisão independente
+
+Uma revisão separada apontou, entre outros itens, o falso negativo com iniciais, o risco
+do conectivo `E` unir pessoas diferentes, a falta de teste direto da sequência e falhas
+de robustez no service worker. Todos esses pontos foram corrigidos nesta versão.
+
+Ficaram documentados como limitações conhecidas:
+
+- o status `"revisar"` não é mais produzido (a seção da UI só exibe dados antigos);
+- o CPF bruto não é persistido no navegador (só hash/máscara), então a confirmação por
+  CPF não é usada no fluxo automático;
+- o bundle JS passa de 500 kB (aviso do Vite, não bloqueia o build).

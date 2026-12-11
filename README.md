@@ -40,9 +40,11 @@ Dado um nome como `Gabriel Pereira Gonçalves dos Santos`:
 1. O texto (título + trecho) é normalizado: sem acento, maiúsculas, pontuação removida.
 2. Os tokens significativos são `GABRIEL PEREIRA GONCALVES SANTOS` (conectivos fora).
 3. Eles precisam aparecer **nesta ordem e adjacentes**, permitindo apenas conectivos
-   entre eles. Exemplos:
+   de nome (`DE`, `DA`, `DO`, `DAS`, `DOS`) e iniciais entre eles. Exemplos:
    - `... GABRIEL PEREIRA GONCALVES DOS SANTOS ...` → corresponde.
    - `... GONCALVES ... GABRIEL PEREIRA ...` → **não** corresponde.
+   - `SILVA E SANTOS` **não** corresponde a `Silva Santos` (o `E` não une pessoas).
+   - `JOSÉ M SILVA` corresponde a `José M. Silva`.
 4. Um CPF válido presente no texto confirma independentemente do nome.
 
 ## Desenvolvimento

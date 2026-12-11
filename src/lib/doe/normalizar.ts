@@ -3,7 +3,7 @@
 // de acentos, pontuação e conectivos em todo o aplicativo.
 
 import {
-  CONECTIVOS,
+  CONECTIVOS_NOME,
   ehConectivo,
   normalizarTexto,
   removerAcento,
@@ -63,7 +63,7 @@ export function contemSequenciaNormalizada(texto: string, nome: string): boolean
   const tokens = tokensSignificativos(nome);
   if (tokens.length === 0) return false;
 
-  const conectivos = [...CONECTIVOS].sort((a, b) => b.length - a.length).join("|");
+  const conectivos = [...CONECTIVOS_NOME].sort((a, b) => b.length - a.length).join("|");
   const separador = `(?:\\s+(?:${conectivos}))*\\s+`;
   const padrao = new RegExp(
     `(^|[^A-Z0-9])${tokens.map(escaparRegex).join(separador)}(?![A-Z0-9])`,

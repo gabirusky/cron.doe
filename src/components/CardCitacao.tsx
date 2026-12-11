@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { CalendarDays, ExternalLink, Landmark } from "lucide-react";
 import type { ResultadoDoe } from "@/lib/contratos";
-import { normalizarTexto, ehConectivo, tokensSignificativos } from "@/lib/texto";
+import { normalizarTexto, ehConectivoNome, tokensSignificativos } from "@/lib/texto";
 import { abrirLinkExterno, formatarData } from "@/components/formatadores";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,10 +23,13 @@ function indicesDaSequencia(trecho: string, termo: string): Set<number> {
   const alvo = tokensSignificativos(termo);
   if (alvo.length === 0) return new Set();
 
-  const palavras = trecho
-    .split(/(\s+)/)
-    .map((parte, indice) => ({ indice, valor: normalizarTexto(parte) }))
-    .filter((palavra) => palavra.valor);
+  const palavras: { indice: number; valor: string }[] = [];
+  trecho.split(/(\s+)/).forEach((parte, indice) => {
+    for (const pedaco of parte.split(/[^\p{L}\p{N}]+/u)) {
+      const valor = normalizarTexto(pedaco);
+      if (valor) palavras.push({ indice, valor });
+    }
+  });
 
   for (let inicio = 0; inicio < palavras.length; inicio += 1) {
     if (palavras[inicio].valor !== alvo[0]) continue;
@@ -38,7 +41,7 @@ function indicesDaSequencia(trecho: string, termo: string): Set<number> {
       if (valor === alvo[posicaoAlvo]) {
         posicaoAlvo += 1;
         ultimoIndice = atual;
-      } else if (!ehConectivo(valor)) {
+      } else if (!ehConectivoNome(valor)) {
         break;
       }
     }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { contemFraseNormalizada, tokensOriginais } from "./normalizar";
+import {
+  contemFraseNormalizada,
+  contemSequenciaNormalizada,
+  tokensOriginais,
+} from "./normalizar";
 
 describe("tokensOriginais", () => {
   it("preserva acentos e caixa e descarta conectivos", () => {
@@ -37,5 +41,47 @@ describe("contemFraseNormalizada", () => {
 
   it("retorna falso para frase vazia", () => {
     expect(contemFraseNormalizada("qualquer texto", "   ")).toBe(false);
+  });
+});
+
+describe("contemSequenciaNormalizada", () => {
+  it("exige a sequência completa, na ordem e adjacente", () => {
+    expect(
+      contemSequenciaNormalizada(
+        "Aviso sobre GABRIEL PEREIRA GONCALVES DOS SANTOS no setor",
+        "Gabriel Pereira Gonçalves dos Santos",
+      ),
+    ).toBe(true);
+    expect(
+      contemSequenciaNormalizada(
+        "GONCALVES consta no aviso e GABRIEL PEREIRA em outro",
+        "Gabriel Pereira Gonçalves dos Santos",
+      ),
+    ).toBe(false);
+    expect(contemSequenciaNormalizada("GABRIEL foi nomeado e PEREIRA citado", "Gabriel Pereira")).toBe(
+      false,
+    );
+  });
+
+  it("permite conectivos de nome entre os tokens", () => {
+    expect(contemSequenciaNormalizada("JOSE SILVA tomou posse", "José da Silva")).toBe(true);
+    expect(contemSequenciaNormalizada("JOSE DOS SANTOS", "José Santos")).toBe(true);
+  });
+
+  it("não usa E para unir nomes de pessoas diferentes", () => {
+    expect(contemSequenciaNormalizada("o servidor SILVA E SANTOS", "Silva Santos")).toBe(false);
+  });
+
+  it("aceita iniciais no meio do nome", () => {
+    expect(contemSequenciaNormalizada("JOSE M SILVA", "José M. Silva")).toBe(true);
+  });
+
+  it("respeita limites de palavra", () => {
+    expect(contemSequenciaNormalizada("PLINIOARRUDA", "Plínio Arruda")).toBe(false);
+  });
+
+  it("funciona com um token e com texto vazio", () => {
+    expect(contemSequenciaNormalizada("PLINIO ARRUDA", "Plínio")).toBe(true);
+    expect(contemSequenciaNormalizada("", "Plínio")).toBe(false);
   });
 });
