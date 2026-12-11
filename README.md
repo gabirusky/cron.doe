@@ -2,6 +2,12 @@
 
 Aplicativo web (PWA) que acompanha citações de nomes no **Diário Oficial do Estado de São Paulo (DOE-SP)**. Roda no navegador/Edge instalado como app e também como aplicativo desktop via Tauri.
 
+- **Repositório:** https://github.com/gabirusky/cron.doe
+- **App publicado:** https://gabirusky.github.io/cron.doe/
+- **Documentação para a TI:** [docs/APRESENTACAO-TI.md](docs/APRESENTACAO-TI.md)
+- **Instalação e uso:** [docs/INSTALACAO-E-USO.md](docs/INSTALACAO-E-USO.md)
+- **Validação:** [VALIDACAO.md](VALIDACAO.md)
+
 ## O que mudou nesta versão
 
 - **Correspondência por sequência**: um resultado só é aceito quando o nome aparece
@@ -77,7 +83,7 @@ O deploy é feito pelo workflow `.github/workflows/pages.yml` a cada push na `ma
 
 1. No GitHub: **Settings → Pages → Source: GitHub Actions**.
 2. Faça push na `main`; o workflow roda `npm ci`, `npm test`, `npm run build` e publica `dist/`.
-3. O app fica em `https://<usuario>.github.io/cron-doe/`.
+3. O app fica em `https://gabirusky.github.io/cron.doe/`.
 
 ### PWA / cache
 

@@ -6,11 +6,11 @@ pelo Edge, abre em janela propria, aparece no Menu Iniciar e pode iniciar com
 o Windows. Funciona offline depois da primeira visita.
 
 1) Publicar no GitHub Pages
-   - Repositorio: cron-doe (publico).
+   - Repositorio: https://github.com/gabirusky/cron.doe (publico).
    - O deploy e automatico pelo workflow .github/workflows/pages.yml a cada
      push na branch main.
    - No GitHub: Settings > Pages > Source: GitHub Actions.
-   - URL: https://<usuario>.github.io/cron-doe/
+   - URL: https://gabirusky.github.io/cron.doe/
 
 2) Instalar no Edge
    Abra a URL > menu ... > Apps > Instalar este site como um aplicativo.
