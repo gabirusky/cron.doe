@@ -1,0 +1,30 @@
+cron-doe - versao instalavel (PWA)
+=================================
+
+O que e: app web do auto-search-doe com manifest + service worker. Instalado
+pelo Edge, abre em janela propria, aparece no Menu Iniciar e pode iniciar com
+o Windows. Funciona offline depois da primeira visita.
+
+1) Publicar no GitHub Pages
+   - Repositorio: cron-doe (publico).
+   - O deploy e automatico pelo workflow .github/workflows/pages.yml a cada
+     push na branch main.
+   - No GitHub: Settings > Pages > Source: GitHub Actions.
+   - URL: https://<usuario>.github.io/cron-doe/
+
+2) Instalar no Edge
+   Abra a URL > menu ... > Apps > Instalar este site como um aplicativo.
+   Na janela, marque "Auto-start on device login" se quiser iniciar com o Windows.
+
+3) Testar
+   Cadastre um nome e clique em "Atualizar agora". A API do DOE
+   (do-api-web-search.doe.sp.gov.br) aceita chamadas do navegador (CORS *).
+
+Notas
+- Os nomes pesquisados e resultados ficam no navegador de cada maquina
+  (localStorage), nunca no repositorio.
+- Faca backup com a opcao de exportar do app.
+- Ao publicar uma versao nova, troque "cron-doe-v2" por "-v3" em public/sw.js
+  para forcar a atualizacao do cache.
+- A busca automatica so roda com o app aberto.
+- Para desenvolvimento: npm install, npm run dev, npm test, npm run build.
