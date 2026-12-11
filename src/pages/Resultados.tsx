@@ -104,8 +104,9 @@ export function Resultados({
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const cards = gsap.utils.toArray<HTMLElement>("[data-card-citacao]", container);
         if (cards.length === 0) return;
+        // Anima só os primeiros cards visíveis: listas longas não devem parecer lentas.
         gsap.fromTo(
-          cards,
+          cards.slice(0, 8),
           { opacity: 0, y: 14 },
           { opacity: 1, y: 0, duration: 0.35, stagger: 0.06, ease: "power2.out" },
         );

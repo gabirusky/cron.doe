@@ -10,7 +10,6 @@ import { useAtualizacao } from "@/hooks/useAtualizacao";
 import { useNovidades } from "@/hooks/useNovidades";
 import { BarraStatus } from "@/components/BarraStatus";
 import { CardPesquisaNome } from "@/components/CardPesquisaNome";
-import { DialogoAdicionarNomes } from "@/components/DialogoAdicionarNomes";
 import { DialogoConfigConsulta } from "@/components/DialogoConfigConsulta";
 import { DialogoNovidades } from "@/components/DialogoNovidades";
 import { PrimeiroAcesso } from "@/components/PrimeiroAcesso";
@@ -33,7 +32,6 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
   const consultasApi = useConsultas();
   const [selecionadaId, setSelecionadaId] = useState<number | null>(null);
   const [vistaMobile, setVistaMobile] = useState<"lista" | "resultados">("lista");
-  const [adicionarAberto, setAdicionarAberto] = useState(false);
   const [configAlvo, setConfigAlvo] = useState<Consulta | null>(null);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
 
@@ -296,7 +294,6 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
             targets: '[data-flip-id="first-name-search"]',
             duration: 0.8,
             ease: "power3.inOut",
-            absolute: true,
             nested: true,
             scale: true,
           }),
@@ -320,7 +317,7 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
 
   const decidindoOnboarding = primeiroAcesso.carregando || consultasApi.carregando;
   const mostrarPesquisaRapida =
-    !decidindoOnboarding && (!onboardingVisivel || faseOnboarding === "transicao");
+    faseOnboarding === "transicao" || (!decidindoOnboarding && !onboardingVisivel);
 
   return (
     <div ref={raizRef} className="flex min-h-0 flex-1 flex-col">
@@ -346,7 +343,6 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
           carregando={consultasApi.carregando}
           erro={consultasApi.erro}
           aoSelecionar={selecionar}
-          aoAbrirAdicionar={() => setAdicionarAberto(true)}
           aoAbrirConfigConsulta={setConfigAlvo}
           aoAlternarAtivo={alternarAtivo}
           aoExcluir={consultasApi.excluir}
@@ -385,15 +381,6 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
         totalNovidades={totalNovidades}
         processando={atualizacaoApi.processando}
         ultimaVerificacao={ultimaVerificacao}
-      />
-
-      <DialogoAdicionarNomes
-        aberto={adicionarAberto}
-        aoMudarAberto={setAdicionarAberto}
-        aoAdicionar={async (nome, cpf) => {
-          await adicionarNome(nome, cpf);
-          setVistaMobile("resultados");
-        }}
       />
 
       <DialogoConfigConsulta

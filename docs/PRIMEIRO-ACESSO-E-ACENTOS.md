@@ -18,23 +18,25 @@ ampla.
   3. combinações por token.
 - O corte em `MAX_VARIANTES = 6` nunca remove a variante sem acento do nome completo.
 - A ordem das palavras é preservada (nunca se busca sobrenome antes do nome).
-- `buscarPorVariantes()` em `src/lib/doe/doeClient.ts` faz uma única consulta de
-  fallback quando a união de todas as variantes vem vazia:
-  - termo = primeiro + último token significativo (ou o único token);
-  - como tokens intermediários são descartados, o fallback também cobre nomes em
-    que o token do meio tem grafia acentuada desconhecida;
+- `buscarPorVariantes()` em `src/lib/doe/doeClient.ts` faz um fallback por
+  **prefixos progressivos** quando a união de todas as variantes vem vazia:
+  - do prefixo mais longo (nome sem o último token) até "primeiro segundo";
+  - exemplo: `Alexandre Guedes do Rosario Nogueira` consulta
+    `ALEXANDRE GUEDES ROSARIO`, depois `ALEXANDRE GUEDES`;
+  - o primeiro prefixo que retorna resultados encerra o fallback;
+  - termos já consultados por uma variante são descartados;
   - o filtro fino continua sendo feito localmente por `classificarPublicacao()`,
     que já ignora acentos;
-  - o fallback não é repetido quando o termo já foi consultado por uma variante;
-  - falha do fallback é tolerada (best-effort), mas `AbortSignal` continua
+  - falha de um prefixo é tolerada (best-effort), mas `AbortSignal` continua
     interrompendo a operação;
   - se todas as variantes falharem com erro, o `ErroDoe` original é mantido.
 
 ### Limitação conhecida
 O código não inventa grafias acentuadas a partir de um token sem acento (por
 exemplo, `Rosario` não gera `Rosário`). A cobertura vem da prioridade dada à
-grafia sem acento e do fallback que descarta tokens intermediários. Nomes de um
-único token sem acento dependem da tolerância a acentos da própria API do DOE.
+grafia sem acento e do fallback por prefixos, que descarta tokens do fim do nome.
+Nomes de um único token sem acento dependem da tolerância a acentos da própria
+API do DOE.
 
 ### Arquivos
 - `src/lib/doe/variantes.ts`
@@ -91,9 +93,10 @@ estado capturado é descartado e o card continua no centro.
 
 ### Sidebar
 O card compacto (input + botão) fica **inline permanente** no cabeçalho da
-sidebar e também serve para adicionar novos nomes depois do onboarding. O
-diálogo antigo de cadastro em lote/CPF continua disponível pelo botão
-"Adicionar nomes".
+sidebar e é o único ponto de cadastro de nomes: o botão azul "Adicionar nomes" e
+o diálogo em lote/CPF foram retirados da interface. Cada pesquisa da lista tem um
+**X** visível para excluir um nome cadastrado errado; a exclusão continua pedindo
+confirmação (com "Cancelar").
 
 ### Mobile
 A transição acontece com a sidebar visível (vista "lista"), portanto funciona
@@ -127,7 +130,7 @@ mobile segue o fluxo normal.
 | Entrada do onboarding | `MinhasPesquisas.tsx` | backdrop 0,25 s; card `y: 18 → 0`, `scale: .97 → 1`, 0,45 s, `power3.out` |
 | Flip central → sidebar | `MinhasPesquisas.tsx` | 0,8 s, `power3.inOut`, `absolute`, `nested`, `scale` |
 | Fade do backdrop | `MinhasPesquisas.tsx` | 0,3 s, `power1.out`, iniciado 0,15 s antes do fim do Flip |
-| Stagger dos resultados | `Resultados.tsx` (já existente) | `opacity`/`y`, 0,35 s, stagger 0,06 s |
+| Stagger dos resultados | `Resultados.tsx` | `opacity`/`y`, 0,35 s, stagger 0,06 s, limitado aos 8 primeiros cards |
 | Entrada dos toasts | `App.tsx` | `opacity 0 → 1`, `x: 24 → 0`, 0,25 s, `power2.out`, somente toasts novos |
 
 Todas as animações usam `gsap.matchMedia()` com
@@ -141,12 +144,12 @@ cleanup. Não foi usado `ScrollTrigger`.
 ```text
 npm test
 Test Files  11 passed (11)
-Tests       88 passed (88)
+Tests       89 passed (89)
 
 npm run build
 tsc --noEmit && vite build
-✓ 2347 modules transformed
-✓ built in 2.65s
+✓ 2345 modules transformed
+✓ built in 3.16s
 ```
 
 O build mantém dois avisos já esperados do projeto: chunk principal acima de

@@ -3,10 +3,10 @@ import {
   EllipsisVertical,
   FolderSearch,
   Pencil,
-  Plus,
   Power,
   Search,
   Trash,
+  X,
 } from "lucide-react";
 import type { Consulta } from "@/lib/contratos";
 import { normalizarTexto } from "@/lib/texto";
@@ -40,7 +40,6 @@ export interface SidebarProps {
   carregando: boolean;
   erro: string | null;
   aoSelecionar: (id: number) => void;
-  aoAbrirAdicionar: () => void;
   aoAbrirConfigConsulta: (consulta: Consulta) => void;
   aoAlternarAtivo: (consulta: Consulta) => void;
   aoExcluir: (id: number) => Promise<void>;
@@ -58,7 +57,6 @@ export function Sidebar({
   carregando,
   erro,
   aoSelecionar,
-  aoAbrirAdicionar,
   aoAbrirConfigConsulta,
   aoAlternarAtivo,
   aoExcluir,
@@ -117,10 +115,6 @@ export function Sidebar({
             aria-label="Filtrar nomes"
           />
         </div>
-        <Button size="sm" className="w-full" onClick={aoAbrirAdicionar}>
-          <Plus />
-          Adicionar nomes
-        </Button>
         {pesquisaRapida ? <div className="pt-1">{pesquisaRapida}</div> : null}
       </div>
 
@@ -146,13 +140,10 @@ export function Sidebar({
             <div>
               <p className="text-sm font-medium">Nenhum nome cadastrado</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Adicione pessoas para monitorar citações no Diário Oficial do Estado de São Paulo.
+                Use o campo de pesquisa acima para adicionar uma pessoa e monitorar citações no
+                Diário Oficial do Estado de São Paulo.
               </p>
             </div>
-            <Button size="sm" onClick={aoAbrirAdicionar}>
-              <Plus />
-              Adicionar nomes
-            </Button>
           </div>
         ) : filtradas.length === 0 ? (
           <p className="p-4 text-center text-xs text-muted-foreground">
@@ -173,7 +164,7 @@ export function Sidebar({
                   <button
                     type="button"
                     onClick={() => aoSelecionar(consulta.id)}
-                    className="flex w-full items-start gap-2 rounded-md px-3 py-2.5 pr-9 text-left"
+                    className="flex w-full items-start gap-2 rounded-md px-3 py-2.5 pr-16 text-left"
                     aria-current={selecionada ? "true" : undefined}
                   >
                     <span className="min-w-0 flex-1">
@@ -195,6 +186,20 @@ export function Sidebar({
                       </span>
                     </span>
                   </button>
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      setErroExclusao(null);
+                      setExcluirAlvo(consulta);
+                    }}
+                    aria-label={`Excluir pesquisa ${consulta.termo}`}
+                    title="Excluir pesquisa"
+                    className="absolute right-8 top-1.5 h-7 w-7 text-muted-foreground opacity-0 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
+                  >
+                    <X />
+                  </Button>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -257,6 +262,7 @@ export function Sidebar({
           {erroExclusao ? <p className="text-sm text-destructive">{erroExclusao}</p> : null}
           <DialogFooter>
             <Button variant="outline" onClick={() => setExcluirAlvo(null)} disabled={excluindo}>
+              <X />
               Cancelar
             </Button>
             <Button variant="destructive" onClick={confirmarExclusao} disabled={excluindo}>

@@ -242,13 +242,13 @@ describe("buscarPorVariantes", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("faz uma consulta de fallback com primeiro e último token quando as variantes vêm vazias", async () => {
+  it("faz fallback por prefixos progressivos quando as variantes vêm vazias", async () => {
     const termosConsultados: string[] = [];
     const fetchMock = vi.fn(async (url: string | URL | Request) => {
       const termo = new URL(String(url)).searchParams.get("Terms") ?? "";
       termosConsultados.push(termo);
       const items =
-        termo === "JOSE SILVA" ? [itemBruto("9", "2026-01-10")] : [];
+        termo === "JOSE MARIA" ? [itemBruto("9", "2026-01-10")] : [];
       return respostaJson({
         items,
         currentPage: 1,
@@ -262,9 +262,37 @@ describe("buscarPorVariantes", () => {
     const resultado = await buscarPorVariantes("José Maria da Silva", "2026-01-01", "2026-01-31");
 
     expect(resultado.map((publicacao) => publicacao.id)).toEqual(["9"]);
-    // Quatro variantes de "José Maria da Silva" + uma consulta de fallback.
+    // Quatro variantes + fallback "JOSE MARIA" (primeiro prefixo útil).
     expect(fetchMock).toHaveBeenCalledTimes(5);
-    expect(termosConsultados.at(-1)).toBe("JOSE SILVA");
+    expect(termosConsultados.at(-1)).toBe("JOSE MARIA");
+  });
+
+  it("encontra o nome consultando prefixos mesmo com acento no meio", async () => {
+    const termosConsultados: string[] = [];
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const termo = new URL(String(url)).searchParams.get("Terms") ?? "";
+      termosConsultados.push(termo);
+      const items =
+        termo === "ALEXANDRE GUEDES" ? [itemBruto("7", "2026-01-08")] : [];
+      return respostaJson({
+        items,
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: items.length,
+        pageSize: 1000,
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const resultado = await buscarPorVariantes(
+      "Alexandre Guedes do Rosario Nogueira",
+      "2026-01-01",
+      "2026-01-31",
+    );
+
+    expect(resultado.map((publicacao) => publicacao.id)).toEqual(["7"]);
+    expect(termosConsultados).toContain("ALEXANDRE GUEDES ROSARIO");
+    expect(termosConsultados.at(-1)).toBe("ALEXANDRE GUEDES");
   });
 
   it("não repete a consulta quando o termo de fallback já é uma variante", async () => {

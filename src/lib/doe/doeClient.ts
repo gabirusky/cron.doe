@@ -180,6 +180,26 @@ export async function buscarTodasAsPublicacoes(
 }
 
 /**
+ * Termos de fallback progressivos para quando nenhuma variante retornou nada.
+ * Parte do prefixo mais longo (nome sem o último token) até "primeiro segundo",
+ * descartando termos já consultados. Ex.: "Alexandre Guedes do Rosario Nogueira"
+ * gera "ALEXANDRE GUEDES ROSARIO", "ALEXANDRE GUEDES", ...
+ */
+export function gerarTermosFallback(
+  nome: string,
+  variantesConsultadas: readonly string[] = [],
+): string[] {
+  const tokens = tokensSignificativos(nome);
+  const termos: string[] = [];
+  if (tokens.length === 1) termos.push(tokens[0]);
+  for (let quantidade = tokens.length - 1; quantidade >= 2; quantidade -= 1) {
+    termos.push(tokens.slice(0, quantidade).join(" "));
+  }
+  const jaConsultados = new Set(variantesConsultadas.map(normalizarTexto));
+  return termos.filter((termo) => !jaConsultados.has(normalizarTexto(termo)));
+}
+
+/**
  * Consulta cada variante de grafia do nome e une os resultados por id,
  * ordenando por data decrescente. Tolera a falha de uma variante, mas lança
  * ErroDoe se todas falharem. O cancelamento do chamador interrompe a busca.
@@ -220,33 +240,22 @@ export async function buscarPorVariantes(
         );
   }
 
-  // Nenhuma variante retornou resultados: faz uma única consulta mais ampla
-  // com o primeiro e o último token significativo (ou o único token). A
-  // classificação local por nome fica a cargo de classificarPublicacao.
+  // Nenhuma variante retornou resultados: tenta prefixos progressivos do nome.
+  // A classificação local por nome fica a cargo de classificarPublicacao.
   if (porId.size === 0) {
-    const tokens = tokensSignificativos(nome);
-    if (tokens.length > 0) {
-      const termoFallback =
-        tokens.length === 1 ? tokens[0] : `${tokens[0]} ${tokens[tokens.length - 1]}`;
-      const jaConsultado = variantes.some(
-        (variante) => normalizarTexto(variante) === normalizarTexto(termoFallback),
-      );
-      if (!jaConsultado) {
-        try {
-          const publicacoes = await buscarTodasAsPublicacoes({
-            termo: termoFallback,
-            de,
-            ate,
-            sinal,
-          });
-          for (const publicacao of publicacoes) {
-            if (!porId.has(publicacao.id)) porId.set(publicacao.id, publicacao);
-          }
-        } catch (erro) {
-          // Cancelamento do chamador continua interrompendo tudo.
-          if (sinal?.aborted) throw erro;
-          // Fallback é best-effort: em caso de falha mantém a união vazia.
+    const termosFallback = gerarTermosFallback(nome, variantes).slice(0, 4);
+    for (const termo of termosFallback) {
+      try {
+        const publicacoes = await buscarTodasAsPublicacoes({ termo, de, ate, sinal });
+        for (const publicacao of publicacoes) {
+          if (!porId.has(publicacao.id)) porId.set(publicacao.id, publicacao);
         }
+        // O prefixo mais longo já retornou algo: evita consultas mais amplas.
+        if (publicacoes.length > 0) break;
+      } catch (erro) {
+        // Cancelamento do chamador continua interrompendo tudo.
+        if (sinal?.aborted) throw erro;
+        // Fallback é best-effort: em caso de falha tenta o próximo prefixo.
       }
     }
   }
