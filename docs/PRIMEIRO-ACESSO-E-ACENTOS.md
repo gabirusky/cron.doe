@@ -92,11 +92,11 @@ O Flip só começa depois de o nome ser efetivamente salvo. Se a adição falhar
 estado capturado é descartado e o card continua no centro.
 
 ### Sidebar
-O card compacto (input + botão) fica **inline permanente** no cabeçalho da
-sidebar e é o único ponto de cadastro de nomes: o botão azul "Adicionar nomes" e
-o diálogo em lote/CPF foram retirados da interface. Cada pesquisa da lista tem um
-**X** visível para excluir um nome cadastrado errado; a exclusão continua pedindo
-confirmação (com "Cancelar").
+O card compacto fica **inline permanente** no cabeçalho da sidebar e é o único
+ponto de cadastro de nomes. Ele contém o campo "Nome completo" e o botão
+"Adicionar nome"; o antigo botão azul separado e o diálogo em lote/CPF foram
+retirados da tela. Cada pesquisa da lista tem um **X** visível para excluir um
+nome cadastrado errado; a exclusão continua pedindo confirmação (com "Cancelar").
 
 ### Mobile
 A transição acontece com a sidebar visível (vista "lista"), portanto funciona
@@ -168,6 +168,9 @@ O build mantém dois avisos já esperados do projeto: chunk principal acima de
 - O fallback de busca não repete um termo já consultado por uma variante.
 - O estado do onboarding usa um flag local no efeito de leitura, mais seguro sob
   o StrictMode do React 19.
+- O Flip roda uma única vez por transição e não é revertido pelo cleanup do
+  StrictMode, evitando o card preso na geometria antiga sobre os resultados.
+- O stagger dos resultados anima no máximo os 8 primeiros cards.
 
 ## 6. Checklist manual sugerido
 

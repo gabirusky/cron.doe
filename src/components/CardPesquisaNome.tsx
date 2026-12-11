@@ -54,29 +54,37 @@ export function CardPesquisaNome({
           htmlFor={idCampo}
           className="text-[11px] uppercase tracking-wide text-muted-foreground"
         >
-          Adicionar nome
+          Nome completo
         </Label>
-        <div className="mt-1 flex items-center gap-1.5">
-          <Input
-            id={idCampo}
-            value={valor}
-            onChange={(evento) => aoMudarValor(evento.target.value)}
-            placeholder="Nome completo…"
-            autoComplete="off"
-            className="h-8"
-            aria-invalid={erro ? true : undefined}
-            aria-describedby={erro ? idErro : undefined}
-          />
-          <Button
-            type="submit"
-            size="icon"
-            className="h-8 w-8 shrink-0"
-            disabled={desabilitado}
-            aria-label="Pesquisar e adicionar nome"
-          >
-            {carregando ? <LoaderCircle className="animate-spin" /> : <Plus />}
-          </Button>
-        </div>
+        <Input
+          id={idCampo}
+          value={valor}
+          onChange={(evento) => aoMudarValor(evento.target.value)}
+          placeholder="Nome completo…"
+          autoComplete="off"
+          className="mt-1 h-8"
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? idErro : undefined}
+        />
+        <Button
+          type="submit"
+          size="sm"
+          className="mt-1.5 w-full"
+          disabled={desabilitado}
+          aria-label="Pesquisar e adicionar nome"
+        >
+          {carregando ? (
+            <>
+              <LoaderCircle className="animate-spin" />
+              Adicionando…
+            </>
+          ) : (
+            <>
+              <Plus />
+              Adicionar nome
+            </>
+          )}
+        </Button>
         {erro ? (
           <p id={idErro} role="alert" className="mt-1.5 text-xs text-destructive">
             {erro}

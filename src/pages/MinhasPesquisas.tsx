@@ -50,6 +50,7 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
   const cardPrimeiroAcessoRef = useRef<HTMLFormElement>(null);
   const flipStateRef = useRef<ReturnType<typeof Flip.getState> | null>(null);
   const transicaoFinalizadaRef = useRef(false);
+  const flipExecutadoRef = useRef(false);
 
   const resultadosApi = useResultados(selecionadaId);
   const marcarVistos = async (ids?: number[]) => {
@@ -165,6 +166,7 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
       await adicionarNome(nome);
       flipStateRef.current = estado;
       transicaoFinalizadaRef.current = false;
+      flipExecutadoRef.current = false;
       setFaseOnboarding("transicao");
     } catch (e) {
       setErroPrimeiro(mensagemErro(e));
@@ -272,6 +274,11 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
   // Transição principal: card central -> card compacto da sidebar.
   useLayoutEffect(() => {
     if (faseOnboarding !== "transicao") return;
+    // Sob StrictMode o efeito roda duas vezes. A flag evita reiniciar o Flip
+    // depois que a primeira timeline já começou.
+    if (flipExecutadoRef.current) return;
+    flipExecutadoRef.current = true;
+
     const estado = flipStateRef.current;
     const finalizar = () => {
       if (transicaoFinalizadaRef.current) return;
@@ -285,33 +292,31 @@ export function MinhasPesquisas({ preferencias, aoNotificar, versaoDados }: Minh
       finalizar();
       return;
     }
-    const contexto = gsap.context(() => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const linha = gsap.timeline({ onComplete: finalizar });
-        linha.add(
-          Flip.from(estado, {
-            targets: '[data-flip-id="first-name-search"]',
-            duration: 0.8,
-            ease: "power3.inOut",
-            nested: true,
-            scale: true,
-          }),
-        );
-        linha.to(
-          "[data-onboarding-backdrop]",
-          { autoAlpha: 0, duration: 0.3, ease: "power1.out" },
-          "-=0.15",
-        );
-        return () => linha.kill();
-      });
-      mm.add("(prefers-reduced-motion: reduce)", () => {
-        finalizar();
-      });
-      return () => mm.revert();
-    }, raizRef);
-    return () => contexto.revert();
-    // `finalizar`/`primeiroAcesso` são estáveis o bastante para esta transição única.
+
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const linha = gsap.timeline({ onComplete: finalizar });
+      linha.add(
+        Flip.from(estado, {
+          targets: '[data-flip-id="first-name-search"]',
+          duration: 0.8,
+          ease: "power3.inOut",
+          nested: true,
+          scale: true,
+        }),
+      );
+      linha.to(
+        "[data-onboarding-backdrop]",
+        { autoAlpha: 0, duration: 0.3, ease: "power1.out" },
+        "-=0.15",
+      );
+      return () => linha.kill();
+    });
+    mm.add("(prefers-reduced-motion: reduce)", () => {
+      finalizar();
+    });
+    // Sem cleanup de contexto: reverter no cleanup do StrictMode reiniciaria
+    // o card na geometria antiga e o deixaria preso no meio da tela.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [faseOnboarding]);
 
